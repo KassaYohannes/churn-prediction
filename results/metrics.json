@@ -1,0 +1,18 @@
+[
+  {
+    "model": "Logistic Regression",
+    "accuracy": 0.7381,
+    "precision_churn": 0.5043,
+    "recall_churn": 0.7834,
+    "f1_churn": 0.6136,
+    "roc_auc": 0.8415
+  },
+  {
+    "model": "Gradient Boosting",
+    "accuracy": 0.8027,
+    "precision_churn": 0.6655,
+    "recall_churn": 0.516,
+    "f1_churn": 0.5813,
+    "roc_auc": 0.8433
+  }
+]

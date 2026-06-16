@@ -1,0 +1,13 @@
+# Data — not redistributed; download instructions are in the README
+telco.csv
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# OS
+.DS_Store
