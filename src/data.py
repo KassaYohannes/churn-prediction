@@ -39,14 +39,20 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
     n_missing = df["TotalCharges"].isna().sum()
     if n_missing:
-        print(f"[data] Imputing {n_missing} missing TotalCharges values with 0 "
-              f"(these are customers with tenure 0).")
+        print(
+            f"[data] Imputing {n_missing} missing TotalCharges values with 0 "
+            f"(these are customers with tenure 0)."
+        )
     df["TotalCharges"] = df["TotalCharges"].fillna(0.0)
 
     # 2. Drop identifiers.
     df = df.drop(columns=[c for c in ID_COLUMNS if c in df.columns])
 
-    # 3. Encode the target as 0/1.
+    # 3. Encode the target as 0/1. Reject anything except Yes/No, because a bad
+    #    label would otherwise be counted silently as "No churn".
+    n_bad = (~df[TARGET].isin(["Yes", "No"])).sum()
+    if n_bad:
+        raise ValueError(f"{n_bad} rows have a {TARGET} value that is not Yes or No")
     df[TARGET] = (df[TARGET] == "Yes").astype(int)
 
     return df

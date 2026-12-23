@@ -25,6 +25,7 @@ import json
 import os
 
 import matplotlib
+
 matplotlib.use("Agg")  # headless backend so the script runs without a display
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -45,18 +46,25 @@ RANDOM_STATE = 42
 def build_models(preprocessor):
     """Return a dict of {name: unfitted pipeline} sharing one preprocessor spec."""
     return {
-        "Logistic Regression": Pipeline([
-            ("prep", preprocessor),
-            ("clf", LogisticRegression(
-                max_iter=1000,
-                class_weight="balanced",
-                random_state=RANDOM_STATE,
-            )),
-        ]),
-        "Gradient Boosting": Pipeline([
-            ("prep", preprocessor),
-            ("clf", GradientBoostingClassifier(random_state=RANDOM_STATE)),
-        ]),
+        "Logistic Regression": Pipeline(
+            [
+                ("prep", preprocessor),
+                (
+                    "clf",
+                    LogisticRegression(
+                        max_iter=1000,
+                        class_weight="balanced",
+                        random_state=RANDOM_STATE,
+                    ),
+                ),
+            ]
+        ),
+        "Gradient Boosting": Pipeline(
+            [
+                ("prep", preprocessor),
+                ("clf", GradientBoostingClassifier(random_state=RANDOM_STATE)),
+            ]
+        ),
     }
 
 
@@ -81,8 +89,12 @@ def save_feature_importance(model, X_test, y_test, out_path, top_n=15):
     actually relies on at prediction time rather than internal split counts.
     """
     result = permutation_importance(
-        model, X_test, y_test, n_repeats=10,
-        random_state=RANDOM_STATE, scoring="roc_auc",
+        model,
+        X_test,
+        y_test,
+        n_repeats=10,
+        random_state=RANDOM_STATE,
+        scoring="roc_auc",
     )
     importances = pd.Series(result.importances_mean, index=X_test.columns)
     importances = importances.sort_values(ascending=False).head(top_n)
@@ -117,8 +129,10 @@ def main():
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.20, stratify=y, random_state=RANDOM_STATE
     )
-    print(f"[run] Train: {len(X_train)}  Test: {len(X_test)}  "
-          f"(churn rate train={y_train.mean():.3f}, test={y_test.mean():.3f})")
+    print(
+        f"[run] Train: {len(X_train)}  Test: {len(X_test)}  "
+        f"(churn rate train={y_train.mean():.3f}, test={y_test.mean():.3f})"
+    )
 
     # --- Train and evaluate -------------------------------------------------
     preprocessor = build_preprocessor(df, target=TARGET)
@@ -139,7 +153,9 @@ def main():
     print(f"[run] Saved ROC curves -> {args.results}/roc_curves.png")
 
     importances = save_feature_importance(
-        models["Gradient Boosting"], X_test, y_test,
+        models["Gradient Boosting"],
+        X_test,
+        y_test,
         os.path.join(args.results, "feature_importance.png"),
     )
     print(f"[run] Saved feature importance -> {args.results}/feature_importance.png")

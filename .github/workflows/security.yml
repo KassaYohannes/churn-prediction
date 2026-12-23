@@ -20,4 +20,7 @@ jobs:
       - name: Install pip-audit
         run: pip install pip-audit
       - name: Scan dependencies for known vulnerabilities
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940 (Pillow, installed by matplotlib) has no fixed version yet.
+        # It needs PIL.ImageMath on a crafted TIFF. This project only saves PNG plots.
+        # Remove this exception when Pillow publishes a fix.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
