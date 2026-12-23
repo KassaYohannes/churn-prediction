@@ -24,10 +24,11 @@ task is binary classification: predict churn from customer attributes
 load -> clean -> stratified split -> preprocess -> train 2 models -> evaluate
 ```
 
-- **Cleaning.** The `TotalCharges` column is stored as text and is blank for
-  customers with zero tenure (never billed). These are coerced to numeric and
-  imputed with 0. The `customerID` column is dropped so the model cannot
-  memorise individuals.
+- **Cleaning.** A blank `TotalCharges` becomes zero only when `tenure` is
+  zero (a new customer who has never been billed). Otherwise training stops
+  because the total is unknown. A recorded numeric zero is valid. Invalid
+  non-numeric charges raise an error. The pipeline accepts only `Yes` and
+  `No` for `Churn` and drops `customerID` before training.
 - **Preprocessing.** Numeric features are standardised; categorical features
   are one-hot encoded. All preprocessing is fitted on the training split only,
   inside a single scikit-learn `Pipeline`, which prevents test-set leakage.
@@ -121,6 +122,15 @@ python -m src.run --data telco.csv
 This trains both models, prints per-class metrics and confusion matrices, and
 writes `metrics.json`, `roc_curves.png` and `feature_importance.png` to
 `results/`.
+
+## End-to-end check
+
+With the project dependencies and pytest installed, run
+`python -m pytest e2e/ -v --tb=short` from the repository root.
+The test runs `python -m src.run` on two synthetic CSVs in separate temporary
+directories. Only one customer's tenure changes. With blank total charges,
+zero months must produce both models' scores and plots, and 48 months must
+stop with a validation error and no output files.
 
 ## Tech stack
 

@@ -3,12 +3,9 @@ data.py
 -------
 Load and clean the Telco Customer Churn dataset.
 
-The one real data-quality issue in this dataset: the `TotalCharges` column is
-stored as text and contains blank strings for customers whose tenure is 0
-(i.e. brand-new customers who have not been billed yet). Left untreated, this
-silently breaks any model that expects numeric input. We coerce it to numeric
-and impute the small number of resulting missing values with 0, which is the
-correct interpretation (a customer with 0 tenure has paid nothing).
+The Telco CSV can have blank TotalCharges for new customers who have never
+been billed. Only zero tenure supports filling in a blank with zero. Reject
+unexplained missing charges before training.
 """
 
 import pandas as pd
@@ -29,21 +26,19 @@ def load_raw(path: str) -> pd.DataFrame:
 def clean(df: pd.DataFrame) -> pd.DataFrame:
     """
     Return a cleaned copy of the dataframe:
-      1. Coerce TotalCharges to numeric (blanks -> NaN -> 0).
+      1. Fill blank TotalCharges only when tenure is zero.
       2. Drop identifier columns.
       3. Map the target to a 0/1 integer (No -> 0, Yes -> 1).
     """
     df = df.copy()
 
-    # 1. Fix the TotalCharges text/blank issue.
-    df["TotalCharges"] = pd.to_numeric(df["TotalCharges"], errors="coerce")
-    n_missing = df["TotalCharges"].isna().sum()
-    if n_missing:
-        print(
-            f"[data] Imputing {n_missing} missing TotalCharges values with 0 "
-            f"(these are customers with tenure 0)."
-        )
-    df["TotalCharges"] = df["TotalCharges"].fillna(0.0)
+    # 1. Only unbilled new customers have a known value for a blank total.
+    totals = df["TotalCharges"].astype("string").str.strip()
+    blank = totals.isna() | totals.eq("")
+    new_customer = pd.to_numeric(df["tenure"], errors="coerce").eq(0).fillna(False)
+    if (blank & ~new_customer).any():
+        raise ValueError("Blank TotalCharges requires tenure of 0 months.")
+    df["TotalCharges"] = pd.to_numeric(totals.mask(blank, "0"), errors="raise")
 
     # 2. Drop identifiers.
     df = df.drop(columns=[c for c in ID_COLUMNS if c in df.columns])

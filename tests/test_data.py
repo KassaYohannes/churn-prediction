@@ -9,6 +9,16 @@ def test_blank_total_charges_become_zero(raw_df):
     assert (cleaned["TotalCharges"].iloc[:3] == 0.0).all()
 
 
+def test_blank_and_recorded_zero_differ_after_one_month(raw_df):
+    # The fixture leaves the first customer's total blank.
+    raw_df.loc[0, "tenure"] = 1
+    with pytest.raises(ValueError, match="TotalCharges"):
+        clean(raw_df)
+
+    raw_df.loc[0, "TotalCharges"] = "0"
+    assert clean(raw_df).loc[0, "TotalCharges"] == 0.0
+
+
 def test_customer_id_is_dropped(raw_df):
     assert "customerID" not in clean(raw_df).columns
 
